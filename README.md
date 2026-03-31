@@ -1,0 +1,2 @@
+# RecapAI
+Séries em resumo 
