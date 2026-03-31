@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RecapAI — Seu copiloto de séries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  /* ===================== RESET & BASE ===================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #050508;
+    --bg2: #0d0d12;
+    --card: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.07);
+    --amber: #F59E0B;
+    --orange: #F97316;
+    --text: #ffffff;
+    --text2: rgba(255,255,255,0.6);
+    --text3: rgba(255,255,255,0.3);
+    --radius: 16px;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4,.brand { font-family: 'Syne', sans-serif; }
+  button { cursor: pointer; border: none; background: none; font-family: inherit; font-size: inherit; color: inherit; }
+  input { font-family: inherit; font-size: inherit; color: inherit; }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  .hidden { display: none !important; }
+
+  /* ===================== SCROLLBAR ===================== */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+  /* ===================== SPINNER ===================== */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    border: 2px solid rgba(245,158,11,0.2);
+    border-top-color: var(--amber);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    flex-shrink: 0;
+  }
+  .spinner-sm { width: 16px; height: 16px; }
+  .spinner-md { width: 28px; height: 28px; }
+  .spinner-lg { width: 48px; height: 48px; border-width: 3px; }
+  .spinner-center { display: flex; justify-content: center; align-items: center; min-height: 200px; }
+
+  /* ===================== FADE IN ===================== */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeUp .35s ease both; }
+  .fade-in-d1 { animation-delay: .07s; }
+  .fade-in-d2 { animation-delay: .14s; }
+  .fade-in-d3 { animation-delay: .21s; }
+
+  /* ===================== NAVBAR ===================== */
+  #navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(5,5,8,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    height: 60px;
+    display: flex; align-items: center;
+    padding: 0 20px;
+    justify-content: space-between;
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+  .nav-logo {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .nav-title { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+  .nav-title span { color: var(--amber); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .btn-nav {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    color: var(--text2);
+    font-size: 13px;
+    transition: all .2s;
+  }
+  .btn-nav:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  .avatar-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(245,158,11,0.15);
+    border: 1px solid rgba(245,158,11,0.3);
+    color: var(--amber);
+    font-weight: 800; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .2s;
+  }
+  .avatar-btn:hover { background: rgba(245,158,11,0.25); }
+  .badge-premium {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    color: #000; font-weight: 700; font-size: 11px;
+    padding: 3px 8px; border-radius: 20px;
+  }
+
+  /* ===================== PAGES ===================== */
+  .page { display: none; padding-top: 60px; min-height: 100vh; }
+  .page.active { display: block; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  /* ===================== HOME ===================== */
+  #hero {
+    position: relative;
+    height: 68vh; min-height: 440px;
+    overflow: hidden;
+  }
+  #hero-bg {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    transform: scale(1.05);
+    transition: background-image .5s ease;
+  }
+  #hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, #050508 0%, rgba(5,5,8,0.55) 50%, rgba(5,5,8,0.2) 100%);
+  }
+  #hero-overlay2 {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(5,5,8,0.9) 0%, transparent 60%);
+  }
+  #hero-content {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 24px 48px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(245,158,11,0.15);
+    border: 1px solid rgba(245,158,11,0.3);
+    color: var(--amber);
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px;
+    margin-bottom: 14px; width: fit-content;
+    letter-spacing: .5px; text-transform: uppercase;
+  }
+  #hero-title {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900; line-height: 1.1;
+    max-width: 560px; margin-bottom: 12px;
+  }
+  #hero-desc {
+    color: var(--text2); font-size: 14px;
+    max-width: 440px; margin-bottom: 20px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--amber); color: #000;
+    font-weight: 700; font-size: 14px;
+    padding: 12px 24px; border-radius: 12px;
+    transition: all .2s; width: fit-content;
+  }
+  .btn-primary:hover { background: #fbbf24; transform: translateY(-1px); }
+
+  /* ===================== SEARCH BAR ===================== */
+  #search-bar {
+    position: sticky; top: 60px; z-index: 50;
+    background: rgba(5,5,8,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+  }
+  .search-wrap {
+    max-width: 700px; margin: 0 auto;
+    position: relative;
+  }
+  .search-icon {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    color: var(--text3); pointer-events: none;
+  }
+  #search-input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 16px 13px 46px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #search-input::placeholder { color: var(--text3); }
+  #search-input:focus { border-color: rgba(245,158,11,0.4); }
+  .search-spinner {
+    position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  }
+
+  /* ===================== GRID ===================== */
+  .section { padding: 32px 0; }
+  .section-title {
+    font-size: 18px; font-weight: 800;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title span { color: var(--amber); }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  @media (min-width: 600px) { .cards-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+  @media (min-width: 900px) { .cards-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+
+  /* ===================== SERIES CARD ===================== */
+  .series-card {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: var(--card);
+    cursor: pointer;
+    transition: transform .25s, box-shadow .25s;
+  }
+  .series-card:hover { transform: scale(1.03); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+  .series-card .poster-wrap {
+    aspect-ratio: 2/3; overflow: hidden; background: rgba(255,255,255,0.04);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .series-card .poster-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+  .series-card:hover .poster-wrap img { transform: scale(1.06); }
+  .poster-placeholder { color: var(--text3); font-size: 32px; }
+  .card-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .card-info {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 10px;
+  }
+  .card-name {
+    font-size: 12px; font-weight: 700;
+    line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* ===================== SERIES PAGE ===================== */
+  #series-backdrop {
+    height: 280px; position: relative; overflow: hidden;
+    background-size: cover; background-position: center top;
+  }
+  #series-backdrop::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--bg) 0%, rgba(5,5,8,0.5) 60%, rgba(5,5,8,0.1) 100%);
+  }
+  .back-btn {
+    position: absolute; top: 16px; left: 16px; z-index: 10;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    color: var(--text2); font-size: 13px;
+    padding: 8px 14px; border-radius: 10px;
+    transition: color .2s;
+  }
+  .back-btn:hover { color: var(--text); }
+  #series-header {
+    display: flex; gap: 20px;
+    padding: 0 20px;
+    max-width: 1200px; margin: -60px auto 0;
+    position: relative; z-index: 2;
+  }
+  #series-poster {
+    width: 120px; flex-shrink: 0;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    display: none;
+  }
+  @media (min-width: 540px) { #series-poster { display: block; } }
+  #series-info { flex: 1; padding-top: 8px; }
+  #series-title { font-size: clamp(22px, 4vw, 36px); font-weight: 900; line-height: 1.1; margin-bottom: 8px; }
+  .series-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text3); margin-bottom: 10px; }
+  .series-meta span { display: flex; align-items: center; gap: 4px; }
+  .genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .genre-tag {
+    font-size: 11px; padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,255,255,0.07); color: var(--text2);
+  }
+  #series-overview { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 600px; }
+  .resume-banner {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 14px; padding: 12px 16px;
+    margin-top: 14px;
+  }
+  .resume-banner-icon { color: var(--amber); flex-shrink: 0; }
+  .resume-banner-text { flex: 1; font-size: 13px; }
+  .resume-banner-text strong { color: var(--amber); }
+  .btn-sm {
+    padding: 6px 14px; border-radius: 8px;
+    background: var(--amber); color: #000;
+    font-weight: 700; font-size: 12px; white-space: nowrap;
+  }
+
+  /* Season tabs */
+  .season-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .season-tabs::-webkit-scrollbar { display: none; }
+  .season-tab {
+    flex-shrink: 0; padding: 8px 18px;
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,0.05);
+    color: var(--text3); transition: all .2s;
+    border: 1px solid transparent;
+  }
+  .season-tab:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+  .season-tab.active { background: var(--amber); color: #000; font-weight: 700; }
+
+  /* Episode list */
+  .ep-list { display: flex; flex-direction: column; gap: 6px; }
+  .ep-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; cursor: pointer;
+    text-align: left; transition: all .2s;
+  }
+  .ep-item:hover { background: rgba(255,255,255,0.06); border-color: rgba(245,158,11,0.2); }
+  .ep-num {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(255,255,255,0.04);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--text3);
+    transition: all .2s;
+  }
+  .ep-item:hover .ep-num { background: rgba(245,158,11,0.12); color: var(--amber); }
+  .ep-details { flex: 1; min-width: 0; }
+  .ep-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ep-date { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .ep-overview { font-size: 12px; color: var(--text3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ep-play { color: var(--text3); transition: color .2s; }
+  .ep-item:hover .ep-play { color: var(--amber); }
+
+  /* ===================== EPISODE PAGE ===================== */
+  #episode-still {
+    height: 220px;
+    background-size: cover; background-position: center;
+    position: relative;
+  }
+  #episode-still::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--bg) 0%, rgba(5,5,8,0.5) 60%, transparent 100%);
+  }
+  .ep-page-header { max-width: 800px; margin: -40px auto 0; padding: 0 20px; position: relative; z-index: 2; }
+  .ep-label { color: var(--amber); font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+  #ep-title { font-size: clamp(20px, 4vw, 32px); font-weight: 900; line-height: 1.1; margin-bottom: 8px; }
+  #ep-overview { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+  /* Usage meter */
+  .usage-wrap { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  .usage-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+  .usage-row a { color: var(--amber); cursor: pointer; }
+  .usage-row a:hover { color: #fbbf24; }
+  .usage-bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+  .usage-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--orange)); border-radius: 4px; transition: width .4s; }
+  .premium-row { font-size: 12px; color: var(--amber); display: flex; align-items: center; gap: 6px; }
+
+  /* AI action buttons */
+  .ai-actions { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  .ai-btns { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 500px) { .ai-btns { grid-template-columns: repeat(3,1fr); } }
+  .ai-btn {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; text-align: left;
+    transition: all .2s; cursor: pointer;
+  }
+  .ai-btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(245,158,11,0.25); }
+  .ai-btn-icon {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(245,158,11,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; transition: background .2s;
+  }
+  .ai-btn:hover .ai-btn-icon { background: rgba(245,158,11,0.2); }
+  .ai-btn-label { font-size: 13px; font-weight: 600; }
+  .ai-btn-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* AI output */
+  .ai-output-wrap { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  .ai-output-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; margin-bottom: 8px; }
+  .ai-output-box {
+    background: linear-gradient(135deg, rgba(245,158,11,0.07), rgba(249,115,22,0.04));
+    border: 1px solid rgba(245,158,11,0.18);
+    border-radius: 16px; padding: 16px;
+    font-size: 14px; color: rgba(255,255,255,0.85);
+    line-height: 1.75; white-space: pre-wrap;
+  }
+  .ai-loading {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text3); font-size: 13px; padding: 12px 0;
+  }
+  .ai-loading span { animation: pulse 1.5s ease infinite; }
+  @keyframes pulse { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
+
+  /* Recap banner */
+  .recap-banner {
+    max-width: 800px; margin: 0 auto; padding: 0 20px;
+  }
+  .recap-inner {
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.18);
+    border-radius: 16px; padding: 14px 16px;
+  }
+  .recap-label {
+    font-size: 11px; color: var(--amber);
+    text-transform: uppercase; letter-spacing: .5px; font-weight: 700;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Chat */
+  .chat-wrap { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  .chat-suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .chat-sug {
+    font-size: 12px; color: var(--text3); text-align: left;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; transition: all .2s;
+    font-style: italic;
+  }
+  .chat-sug:hover { background: rgba(255,255,255,0.07); color: var(--text2); border-color: rgba(245,158,11,0.2); }
+  .chat-messages { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .chat-msg { display: flex; }
+  .chat-msg.user { justify-content: flex-end; }
+  .chat-msg.ai { justify-content: flex-start; }
+  .chat-bubble {
+    max-width: 85%; border-radius: 16px; padding: 10px 14px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .chat-msg.user .chat-bubble { background: var(--amber); color: #000; font-weight: 500; border-bottom-right-radius: 4px; }
+  .chat-msg.ai .chat-bubble { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: rgba(255,255,255,0.85); border-bottom-left-radius: 4px; }
+  .chat-thinking .chat-bubble { color: var(--text3); }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input {
+    flex: 1; background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .chat-input::placeholder { color: var(--text3); }
+  .chat-input:focus { border-color: rgba(245,158,11,0.4); }
+  .chat-send {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--amber); color: #000;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s; flex-shrink: 0;
+  }
+  .chat-send:hover { background: #fbbf24; }
+  .chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Similar */
+  .similar-wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+  .similar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .btn-ai-rec {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--amber);
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    padding: 6px 14px; border-radius: 10px;
+    transition: all .2s;
+  }
+  .btn-ai-rec:hover { background: rgba(245,158,11,0.15); }
+
+  /* ===================== DASHBOARD ===================== */
+  .dash-wrap { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+  .dash-profile { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+  .dash-avatar {
+    width: 60px; height: 60px; border-radius: 16px;
+    background: rgba(245,158,11,0.15); border: 2px solid rgba(245,158,11,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 900; color: var(--amber);
+    flex-shrink: 0;
+  }
+  .dash-name { font-size: 22px; font-weight: 900; }
+  .dash-since { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .logout-btn { margin-left: auto; font-size: 13px; color: var(--text3); transition: color .2s; }
+  .logout-btn:hover { color: var(--text); }
+  .dash-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; text-align: center;
+  }
+  .stat-value { font-size: 26px; font-weight: 900; color: var(--amber); font-family: 'Syne', sans-serif; }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .upgrade-banner {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(249,115,22,0.04));
+    border: 1px solid rgba(245,158,11,0.18);
+    border-radius: 16px; padding: 18px;
+    margin-bottom: 24px;
+  }
+  .upgrade-icon { font-size: 28px; }
+  .upgrade-text { flex: 1; }
+  .upgrade-text strong { display: block; font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .upgrade-text span { font-size: 13px; color: var(--text2); }
+  .btn-upgrade {
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    color: #000; font-weight: 700; font-size: 13px;
+    padding: 8px 18px; border-radius: 10px; white-space: nowrap;
+  }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px;
+    cursor: pointer; transition: all .2s; text-align: left;
+  }
+  .history-item:hover { background: rgba(255,255,255,0.06); border-color: rgba(245,158,11,0.2); }
+  .history-poster {
+    width: 36px; height: 50px; border-radius: 8px; overflow: hidden;
+    background: rgba(255,255,255,0.05); flex-shrink: 0;
+  }
+  .history-poster img { width: 100%; height: 100%; object-fit: cover; }
+  .history-info { flex: 1; min-width: 0; }
+  .history-show { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-ep { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .history-date { font-size: 11px; color: var(--text3); opacity: .6; margin-top: 2px; }
+  .no-history { color: var(--text3); font-size: 14px; text-align: center; padding: 32px 0; }
+
+  /* ===================== MODAL ===================== */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-box {
+    background: #111118; border: 1px solid var(--border);
+    border-radius: 24px; padding: 36px;
+    max-width: 420px; width: 100%; position: relative;
+    animation: fadeUp .3s ease;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    color: var(--text3); font-size: 20px; line-height: 1;
+    transition: color .2s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-icon { font-size: 40px; text-align: center; margin-bottom: 12px; }
+  .modal-title { font-size: 22px; font-weight: 900; text-align: center; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--text3); text-align: center; margin-bottom: 24px; }
+  .modal-input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px 16px;
+    color: var(--text); font-size: 14px; outline: none;
+    margin-bottom: 12px; transition: border-color .2s;
+  }
+  .modal-input::placeholder { color: var(--text3); }
+  .modal-input:focus { border-color: rgba(245,158,11,0.4); }
+  .btn-full {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    color: #000; font-weight: 700; font-size: 15px;
+    border-radius: 12px; transition: opacity .2s; margin-bottom: 10px;
+  }
+  .btn-full:hover { opacity: .9; }
+  .btn-ghost { width: 100%; padding: 10px; color: var(--text3); font-size: 13px; transition: color .2s; }
+  .btn-ghost:hover { color: var(--text2); }
+  .modal-note { font-size: 11px; color: var(--text3); text-align: center; margin-top: 12px; }
+  .perk-list { list-style: none; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .perk-list li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); }
+  .perk-list li::before { content: "✦"; color: var(--amber); flex-shrink: 0; }
+  .price-box {
+    background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(249,115,22,0.05));
+    border: 1px solid rgba(245,158,11,0.18);
+    border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 18px;
+  }
+  .price-main { font-size: 30px; font-weight: 900; font-family: 'Syne', sans-serif; }
+  .price-period { font-size: 16px; color: var(--text3); }
+  .price-note { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* ===================== TMDB NOTICE ===================== */
+  .tmdb-notice {
+    max-width: 700px; margin: 20px auto; padding: 0 20px;
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.18);
+    border-radius: 12px; padding: 14px 18px;
+    font-size: 13px; color: var(--text2); line-height: 1.6;
+  }
+  .tmdb-notice strong { color: var(--amber); }
+  .tmdb-notice code {
+    background: rgba(255,255,255,0.08);
+    padding: 2px 6px; border-radius: 4px;
+    font-size: 12px; font-family: monospace;
+  }
+  .config-input-row { display: flex; gap: 8px; margin-top: 10px; }
+  .config-input {
+    flex: 1; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 8px; padding: 8px 12px;
+    color: var(--text); font-size: 13px; outline: none;
+  }
+  .config-input::placeholder { color: var(--text3); }
+  .btn-config {
+    padding: 8px 16px; background: var(--amber); color: #000;
+    font-weight: 700; font-size: 13px; border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== NAVBAR ==================== -->
+<nav id="navbar">
+  <div class="nav-brand" onclick="goHome()">
+    <div class="nav-logo">📺</div>
+    <div class="nav-title brand">Recap<span>AI</span></div>
+  </div>
+  <div class="nav-right" id="nav-right">
+    <button class="btn-nav" onclick="showModal('login')">👤 Entrar</button>
+  </div>
+</nav>
+
+<!-- ==================== PAGE: HOME ==================== -->
+<div id="page-home" class="page active">
+
+  <!-- Hero -->
+  <div id="hero">
+    <div id="hero-bg"></div>
+    <div id="hero-overlay"></div>
+    <div id="hero-overlay2"></div>
+    <div id="hero-content">
+      <div class="hero-badge">✦ Em alta esta semana</div>
+      <h1 id="hero-title">Carregando...</h1>
+      <p id="hero-desc"></p>
+      <button class="btn-primary" id="hero-btn" onclick="">▶ Ver detalhes</button>
+    </div>
+  </div>
+
+  <!-- Config notice (shown if no API key) -->
+  <div id="config-notice" class="tmdb-notice container" style="margin-top:20px;display:none;">
+    ⚠️ <strong>Configure sua chave TMDb</strong> para buscar séries reais.<br/>
+    Obtenha gratuitamente em <strong>themoviedb.org/settings/api</strong> e cole abaixo:
+    <div class="config-input-row">
+      <input class="config-input" id="key-input" placeholder="Cole sua API Key TMDb aqui..." />
+      <button class="btn-config" onclick="saveKey()">Salvar</button>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div id="search-bar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Buscar série... Breaking Bad, Dark, Severance..." oninput="onSearch(this.value)" />
+      <div class="search-spinner hidden" id="search-spin"><div class="spinner spinner-sm"></div></div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="container">
+    <div id="search-results" class="section hidden">
+      <div class="section-title"><span>🔍</span> Resultados</div>
+      <div class="cards-grid" id="search-grid"></div>
+    </div>
+    <div id="trending-section" class="section">
+      <div class="section-title"><span>🔥</span> Tendências da semana</div>
+      <div id="trending-grid" class="cards-grid">
+        <div class="spinner-center" style="grid-column:1/-1;"><div class="spinner spinner-lg"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PAGE: SERIES ==================== -->
+<div id="page-series" class="page">
+  <div id="series-backdrop">
+    <button class="back-btn" onclick="goHome()">← Voltar</button>
+  </div>
+  <div id="series-header">
+    <div id="series-poster"><img id="series-poster-img" src="" alt=""/></div>
+    <div id="series-info">
+      <h1 id="series-title">...</h1>
+      <div class="series-meta" id="series-meta"></div>
+      <div class="genres" id="series-genres"></div>
+      <p id="series-overview"></p>
+      <div id="resume-banner" class="resume-banner hidden">
+        <span class="resume-banner-icon">🕐</span>
+        <div class="resume-banner-text" id="resume-text"></div>
+        <button class="btn-sm" id="resume-btn">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container" style="margin-top:28px;">
+    <div class="section">
+      <div class="section-title"><span>📺</span> Temporadas & Episódios</div>
+      <div class="season-tabs" id="season-tabs"></div>
+      <div style="margin-top:16px;" id="ep-list-wrap">
+        <div class="spinner-center"><div class="spinner spinner-md"></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="similar-header">
+        <div class="section-title" style="margin:0"><span>✦</span> Ver algo parecido</div>
+        <button class="btn-ai-rec" id="btn-ai-rec" onclick="aiRecommend()">🤖 Recomendar com IA</button>
+      </div>
+      <div id="ai-rec-output" class="hidden" style="margin-bottom:14px;">
+        <div class="ai-output-box" id="ai-rec-text"></div>
+      </div>
+      <div class="cards-grid" id="similar-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PAGE: EPISODE ==================== -->
+<div id="page-episode" class="page">
+  <div id="episode-still">
+    <button class="back-btn" id="ep-back-btn" onclick="goSeries()">← Voltar à série</button>
+  </div>
+
+  <div class="ep-page-header fade-in">
+    <div class="ep-label" id="ep-label">T1 · Ep. 1</div>
+    <h1 id="ep-title">...</h1>
+    <p id="ep-overview" style="margin-top:10px;font-size:13px;color:var(--text2);line-height:1.7;"></p>
+  </div>
+
+  <div style="height:24px;"></div>
+
+  <!-- Recap automático -->
+  <div id="recap-wrap" class="recap-banner hidden">
+    <div class="recap-inner">
+      <div class="recap-label">🕐 Recap automático</div>
+      <div id="recap-text" class="ai-output-box" style="background:transparent;border:none;padding:0;font-size:13px;"></div>
+    </div>
+  </div>
+
+  <div style="height:16px;"></div>
+
+  <!-- Usage meter -->
+  <div class="usage-wrap">
+    <div id="usage-display"></div>
+  </div>
+
+  <div style="height:16px;"></div>
+
+  <!-- AI buttons -->
+  <div class="ai-actions">
+    <div class="ai-btns">
+      <button class="ai-btn" onclick="runAI('simple')">
+        <div class="ai-btn-icon">⚡</div>
+        <div>
+          <div class="ai-btn-label">Resumo simples</div>
+          <div class="ai-btn-sub">Rápido e direto</div>
+        </div>
+      </button>
+      <button class="ai-btn" onclick="runAI('detailed')">
+        <div class="ai-btn-icon">✦</div>
+        <div>
+          <div class="ai-btn-label">Resumo detalhado</div>
+          <div class="ai-btn-sub">Análise completa</div>
+        </div>
+      </button>
+      <button class="ai-btn" onclick="openChat()">
+        <div class="ai-btn-icon">🤖</div>
+        <div>
+          <div class="ai-btn-label">Explicar com IA</div>
+          <div class="ai-btn-sub">Pergunte o que quiser</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div style="height:20px;"></div>
+
+  <!-- AI Output (resumos) -->
+  <div id="ai-output-wrap" class="ai-output-wrap hidden">
+    <div class="ai-output-label" id="ai-output-label"></div>
+    <div id="ai-output-content"></div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat-wrap" class="chat-wrap hidden">
+    <div class="ai-output-label" style="margin-bottom:12px;">🤖 CONVERSAR SOBRE O EPISÓDIO</div>
+    <div id="chat-suggestions" class="chat-suggestions">
+      <button class="chat-sug" onclick="fillChat('Não entendi o final')">&#34;Não entendi o final&#34;</button>
+      <button class="chat-sug" onclick="fillChat('Quem traiu quem?')">&#34;Quem traiu quem?&#34;</button>
+      <button class="chat-sug" onclick="fillChat('Qual o significado da cena final?')">&#34;Significado da cena final?&#34;</button>
+      <button class="chat-sug" onclick="fillChat('Explique a motivação do vilão')">&#34;Motivação do vilão?&#34;</button>
+    </div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-input-row">
+      <input type="text" class="chat-input" id="chat-input" placeholder="Pergunte sobre o episódio..." onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="chat-send" id="chat-send-btn" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <div style="height:40px;"></div>
+</div>
+
+<!-- ==================== PAGE: DASHBOARD ==================== -->
+<div id="page-dashboard" class="page">
+  <div class="dash-wrap fade-in">
+    <div class="dash-profile">
+      <div class="dash-avatar" id="dash-avatar"></div>
+      <div>
+        <div class="dash-name" id="dash-name"></div>
+        <div class="dash-since" id="dash-since"></div>
+        <div id="dash-badge" style="margin-top:6px;"></div>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sair</button>
+    </div>
+
+    <div class="dash-stats">
+      <div class="stat-card"><div class="stat-value" id="stat-eps">0</div><div class="stat-label">Episódios vistos</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-ai">0</div><div class="stat-label">Usos de IA</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-plan">Free</div><div class="stat-label">Plano</div></div>
+    </div>
+
+    <div id="upgrade-banner-dash" class="upgrade-banner">
+      <div class="upgrade-icon">⚡</div>
+      <div class="upgrade-text">
+        <strong>Upgrade para Premium</strong>
+        <span>IA ilimitada por R$ 14,90/mês</span>
+      </div>
+      <button class="btn-upgrade" onclick="showModal('upgrade')">Assinar</button>
+    </div>
+
+    <div class="section-title"><span>🕐</span> Histórico</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL ==================== -->
+<div id="modal" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box">
+    <!-- content injected by JS -->
+  </div>
+</div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const TMDB_IMG = "https://image.tmdb.org/t/p";
+let TMDB_KEY = localStorage.getItem("recap_tmdb_key") || "";
+
+// ============================================================
+// STORAGE
+// ============================================================
+const store = {
+  getUser: () => JSON.parse(localStorage.getItem("recap_user") || "null"),
+  setUser: u => localStorage.setItem("recap_user", JSON.stringify(u)),
+  getHistory: () => JSON.parse(localStorage.getItem("recap_history") || "[]"),
+  addHistory(item) {
+    let h = this.getHistory().filter(x => !(x.showId===item.showId && x.season===item.season && x.episode===item.episode));
+    h.unshift({...item, ts: Date.now()});
+    localStorage.setItem("recap_history", JSON.stringify(h.slice(0,25)));
+  },
+  getLastEpisode(showId) { return this.getHistory().find(x => x.showId===showId) || null; },
+  getUsage: () => parseInt(localStorage.getItem("recap_ai_usage")||"0"),
+  incUsage() { localStorage.setItem("recap_ai_usage", this.getUsage()+1); },
+  isPremium: () => JSON.parse(localStorage.getItem("recap_premium")||"false"),
+  FREE_LIMIT: 5,
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  page: "home",
+  currentShow: null,
+  currentSeason: 1,
+  currentEp: null,
+  trendingData: [],
+  chatHistory: [],
+  aiMode: null,
+};
+
+// ============================================================
+// TMDB API
+// ============================================================
+const tmdb = {
+  async req(path) {
+    if (!TMDB_KEY) throw new Error("NO_KEY");
+    const r = await fetch(`https://api.themoviedb.org/3${path}?api_key=${TMDB_KEY}&language=pt-BR`);
+    return r.json();
+  },
+  search: q => tmdb.req(`/search/tv&query=${encodeURIComponent(q)}`).then(d => d.results||[]),
+  series: id => tmdb.req(`/tv/${id}`),
+  season: (id,s) => tmdb.req(`/tv/${id}/season/${s}`),
+  episode: (id,s,e) => tmdb.req(`/tv/${id}/season/${s}/episode/${e}`),
+  similar: id => tmdb.req(`/tv/${id}/similar`).then(d => (d.results||[]).slice(0,6)),
+  trending: () => tmdb.req(`/trending/tv/week`).then(d => (d.results||[]).slice(0,8)),
+};
+
+// ============================================================
+// CLAUDE AI
+// ============================================================
+async function callAI(prompt, system) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: system || "Você é o RecapAI, especialista em séries de TV. Responda sempre em português do Brasil. Seja direto, envolvente e perspicaz.",
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const d = await res.json();
+  return d.content?.[0]?.text || "Não foi possível gerar resposta.";
+}
+
+const ai = {
+  simple: (show, s, ep) => callAI(`Dê um resumo SIMPLES e curto (3-4 frases) do episódio "${ep.name}" (T${s}E${ep.episode_number}) da série "${show.name}". Sinopse: "${ep.overview}". Seja objetivo.`),
+  detailed: (show, s, ep) => callAI(`Faça um resumo DETALHADO do episódio "${ep.name}" (T${s}E${ep.episode_number}) da série "${show.name}". Sinopse: "${ep.overview}". Inclua: principais acontecimentos, desenvolvimento de personagens, pontos de virada e conexões com a temporada. Seja analítico.`),
+  explain: (show, s, ep, q) => callAI(`Sobre o episódio "${ep.name}" (T${s}E${ep.episode_number}) da série "${show.name}" — sinopse: "${ep.overview}". Pergunta: "${q}". Responda de forma clara e envolvente.`),
+  recommend: (show) => callAI(`Com base na série "${show.name}" (${(show.first_air_date||"").split("-")[0]}) — gênero: ${(show.genres||[]).map(g=>g.name).join(", ")} — sinopse: "${(show.overview||"").slice(0,200)}". Sugira 3 séries parecidas com breve justificativa. Formato: **Nome** — motivo.`),
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(`page-${id}`).classList.add("active");
+  state.page = id;
+  window.scrollTo(0, 0);
+}
+
+function goHome() { showPage("home"); }
+function goSeries() { showPage("series"); }
+
+// ============================================================
+// RENDER HELPERS
+// ============================================================
+function posterUrl(path, size="w342") {
+  return path ? `${TMDB_IMG}/${size}${path}` : null;
+}
+
+function seriesCard(show, onclick) {
+  const img = posterUrl(show.poster_path);
+  const year = (show.first_air_date||"").split("-")[0];
+  const rating = show.vote_average?.toFixed(1);
+  return `
+    <div class="series-card fade-in" onclick="${onclick}">
+      <div class="poster-wrap">
+        ${img ? `<img src="${img}" alt="${show.name}" loading="lazy"/>` : `<span class="poster-placeholder">📺</span>`}
+      </div>
+      <div class="card-gradient"></div>
+      <div class="card-info">
+        <div class="card-name">${show.name}</div>
+        <div class="card-meta">${year}${rating ? ` · ⭐ ${rating}` : ""}</div>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// USAGE METER
+// ============================================================
+function renderUsage() {
+  const wrap = document.getElementById("usage-display");
+  if (!wrap) return;
+  const isPrem = store.isPremium();
+  const usage = store.getUsage();
+  const limit = store.FREE_LIMIT;
+  if (isPrem) {
+    wrap.innerHTML = `<div class="premium-row">👑 Premium — uso ilimitado</div>`;
+  } else {
+    const pct = Math.min((usage/limit)*100,100);
+    wrap.innerHTML = `
+      <div class="usage-row">
+        <span>IA gratuita: ${usage}/${limit} usos</span>
+        <a onclick="showModal('upgrade')">Fazer upgrade →</a>
+      </div>
+      <div class="usage-bar"><div class="usage-fill" style="width:${pct}%"></div></div>`;
+  }
+}
+
+function checkUsage() {
+  if (store.isPremium()) return true;
+  if (store.getUsage() >= store.FREE_LIMIT) { showModal("upgrade"); return false; }
+  return true;
+}
+
+// ============================================================
+// HOME
+// ============================================================
+function saveKey() {
+  const v = document.getElementById("key-input").value.trim();
+  if (!v) return;
+  TMDB_KEY = v;
+  localStorage.setItem("recap_tmdb_key", v);
+  document.getElementById("config-notice").style.display = "none";
+  loadTrending();
+}
+
+async function loadTrending() {
+  const grid = document.getElementById("trending-grid");
+  grid.innerHTML = `<div class="spinner-center" style="grid-column:1/-1;"><div class="spinner spinner-lg"></div></div>`;
+  try {
+    const data = await tmdb.trending();
+    state.trendingData = data;
+    if (data.length === 0) { grid.innerHTML = `<p style="color:var(--text3);grid-column:1/-1;">Nenhuma tendência encontrada.</p>`; return; }
+    grid.innerHTML = data.map((s,i) => seriesCard(s, `selectShow(${s.id})`)).join("");
+    setHero(data[0]);
+    document.getElementById("config-notice").style.display = "none";
+  } catch(e) {
+    if (!TMDB_KEY) {
+      document.getElementById("config-notice").style.display = "block";
+      grid.innerHTML = loadMockCards();
+    } else {
+      grid.innerHTML = `<p style="color:var(--text3);grid-column:1/-1;">Erro ao carregar. Verifique sua chave TMDb.</p>`;
+    }
+  }
+}
+
+function loadMockCards() {
+  const mock = [
+    {name:"Breaking Bad",year:"2008",emoji:"🧪"},
+    {name:"Dark",year:"2017",emoji:"🌀"},
+    {name:"Severance",year:"2022",emoji:"🔪"},
+    {name:"The Bear",year:"2022",emoji:"🐻"},
+    {name:"Succession",year:"2018",emoji:"👔"},
+    {name:"Black Mirror",year:"2011",emoji:"📱"},
+    {name:"The Last of Us",year:"2023",emoji:"🍄"},
+    {name:"House of Dragon",year:"2022",emoji:"🐉"},
+  ];
+  return mock.map(s => `
+    <div class="series-card fade-in" onclick="showModal('nokey')" style="cursor:pointer;">
+      <div class="poster-wrap" style="align-items:center;justify-content:center;background:rgba(245,158,11,0.05);">
+        <span style="font-size:48px;">${s.emoji}</span>
+      </div>
+      <div class="card-gradient"></div>
+      <div class="card-info">
+        <div class="card-name">${s.name}</div>
+        <div class="card-meta">${s.year} · Configure sua chave</div>
+      </div>
+    </div>`).join("");
+}
+
+function setHero(show) {
+  const bg = show.backdrop_path ? `${TMDB_IMG}/w1280${show.backdrop_path}` : "";
+  document.getElementById("hero-bg").style.backgroundImage = bg ? `url(${bg})` : "";
+  document.getElementById("hero-title").textContent = show.name;
+  document.getElementById("hero-desc").textContent = show.overview || "";
+  document.getElementById("hero-btn").onclick = () => selectShow(show.id);
+}
+
+let searchTimeout;
+function onSearch(val) {
+  clearTimeout(searchTimeout);
+  const sr = document.getElementById("search-results");
+  const ts = document.getElementById("trending-section");
+  if (!val.trim()) { sr.classList.add("hidden"); ts.classList.remove("hidden"); return; }
+  document.getElementById("search-spin").classList.remove("hidden");
+  searchTimeout = setTimeout(async () => {
+    try {
+      const results = await tmdb.search(val);
+      document.getElementById("search-spin").classList.add("hidden");
+      if (results.length === 0) {
+        document.getElementById("search-grid").innerHTML = `<p style="color:var(--text3);grid-column:1/-1;">Nenhum resultado encontrado.</p>`;
+      } else {
+        document.getElementById("search-grid").innerHTML = results.slice(0,8).map(s => seriesCard(s, `selectShow(${s.id})`)).join("");
+      }
+      sr.classList.remove("hidden");
+      ts.classList.add("hidden");
+    } catch(e) {
+      document.getElementById("search-spin").classList.add("hidden");
+      if (!TMDB_KEY) showModal("nokey");
+    }
+  }, 400);
+}
+
+// ============================================================
+// SERIES PAGE
+// ============================================================
+async function selectShow(id) {
+  showPage("series");
+  document.getElementById("ep-list-wrap").innerHTML = `<div class="spinner-center"><div class="spinner spinner-md"></div></div>`;
+  document.getElementById("season-tabs").innerHTML = "";
+  document.getElementById("similar-grid").innerHTML = "";
+  document.getElementById("ai-rec-output").classList.add("hidden");
+
+  try {
+    const show = await tmdb.series(id);
+    state.currentShow = show;
+
+    // Backdrop
+    const bd = document.getElementById("series-backdrop");
+    bd.style.backgroundImage = show.backdrop_path ? `url(${TMDB_IMG}/w1280${show.backdrop_path})` : "";
+
+    // Poster
+    const poster = posterUrl(show.poster_path);
+    const pi = document.getElementById("series-poster-img");
+    if (poster) { pi.src = poster; document.getElementById("series-poster").style.display = "block"; }
+    else document.getElementById("series-poster").style.display = "none";
+
+    document.getElementById("series-title").textContent = show.name;
+    document.getElementById("series-overview").textContent = show.overview || "";
+
+    // Meta
+    const year = (show.first_air_date||"").split("-")[0];
+    document.getElementById("series-meta").innerHTML = `
+      <span>📅 ${year}</span>
+      <span>·</span>
+      <span>📺 ${show.number_of_seasons} temp.</span>
+      <span>·</span>
+      <span>⭐ ${show.vote_average?.toFixed(1)||"—"}</span>`;
+
+    // Genres
+    document.getElementById("series-genres").innerHTML = (show.genres||[]).map(g => `<span class="genre-tag">${g.name}</span>`).join("");
+
+    // Resume banner
+    const last = store.getLastEpisode(id);
+    const rb = document.getElementById("resume-banner");
+    if (last) {
+      rb.classList.remove("hidden");
+      document.getElementById("resume-text").innerHTML = `<strong>Você parou aqui:</strong> T${last.season}E${last.episode} — ${last.episodeName||""}`;
+      document.getElementById("resume-btn").onclick = () => selectEpisode(last.season, last.episode);
+    } else rb.classList.add("hidden");
+
+    // Season tabs
+    const tabs = document.getElementById("season-tabs");
+    tabs.innerHTML = "";
+    for (let s=1; s<=show.number_of_seasons; s++) {
+      const btn = document.createElement("button");
+      btn.className = "season-tab" + (s===1?" active":"");
+      btn.textContent = `T${s}`;
+      btn.onclick = () => { selectSeason(s); tabs.querySelectorAll(".season-tab").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); };
+      tabs.appendChild(btn);
+    }
+
+    // Load season 1
+    selectSeason(1);
+
+    // Similar
+    const sim = await tmdb.similar(id);
+    document.getElementById("similar-grid").innerHTML = sim.map(s => seriesCard(s, `selectShow(${s.id})`)).join("");
+
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+async function selectSeason(s) {
+  state.currentSeason = s;
+  const wrap = document.getElementById("ep-list-wrap");
+  wrap.innerHTML = `<div class="spinner-center"><div class="spinner spinner-md"></div></div>`;
+  try {
+    const data = await tmdb.season(state.currentShow.id, s);
+    const eps = data.episodes || [];
+    if (!eps.length) { wrap.innerHTML = `<p style="color:var(--text3);text-align:center;padding:20px;">Sem episódios disponíveis.</p>`; return; }
+    wrap.innerHTML = `<div class="ep-list">${eps.map(ep => `
+      <button class="ep-item" onclick="selectEpisode(${s},${ep.episode_number})">
+        <div class="ep-num">${ep.episode_number}</div>
+        <div class="ep-details">
+          <div class="ep-name">${ep.name}</div>
+          ${ep.air_date ? `<div class="ep-date">${new Date(ep.air_date).toLocaleDateString("pt-BR")}</div>` : ""}
+          ${ep.overview ? `<div class="ep-overview">${ep.overview}</div>` : ""}
+        </div>
+        <span class="ep-play">▶</span>
+      </button>`).join("")}</div>`;
+  } catch(e) { wrap.innerHTML = `<p style="color:var(--text3);">Erro ao carregar episódios.</p>`; }
+}
+
+async function aiRecommend() {
+  if (!state.currentShow) return;
+  const btn = document.getElementById("btn-ai-rec");
+  const out = document.getElementById("ai-rec-output");
+  const txt = document.getElementById("ai-rec-text");
+  btn.disabled = true;
+  btn.textContent = "⏳ Gerando...";
+  out.classList.remove("hidden");
+  txt.innerHTML = `<div class="ai-loading"><div class="spinner spinner-sm"></div><span>RecapAI está pensando...</span></div>`;
+  const r = await ai.recommend(state.currentShow);
+  txt.innerHTML = r.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br/>");
+  btn.disabled = false;
+  btn.textContent = "🤖 Recomendar com IA";
+}
+
+// ============================================================
+// EPISODE PAGE
+// ============================================================
+async function selectEpisode(season, episode) {
+  showPage("episode");
+  state.currentSeason = season;
+  state.currentEp = null;
+  state.chatHistory = [];
+  state.aiMode = null;
+
+  // Reset
+  document.getElementById("ai-output-wrap").classList.add("hidden");
+  document.getElementById("chat-wrap").classList.add("hidden");
+  document.getElementById("chat-messages").innerHTML = "";
+  document.getElementById("recap-wrap").classList.add("hidden");
+  document.getElementById("chat-input").value = "";
+
+  document.getElementById("ep-label").textContent = `T${season} · Ep. ${episode}`;
+  document.getElementById("ep-title").textContent = "Carregando...";
+  document.getElementById("ep-overview").textContent = "";
+
+  renderUsage();
+
+  try {
+    const [show, ep] = await Promise.all([
+      Promise.resolve(state.currentShow),
+      tmdb.episode(state.currentShow.id, season, episode)
+    ]);
+
+    state.currentEp = ep;
+
+    // Still
+    const still = ep.still_path ? `${TMDB_IMG}/w780${ep.still_path}` : show.backdrop_path ? `${TMDB_IMG}/w780${show.backdrop_path}` : "";
+    document.getElementById("episode-still").style.backgroundImage = still ? `url(${still})` : "";
+
+    document.getElementById("ep-title").textContent = ep.name;
+    document.getElementById("ep-overview").textContent = ep.overview || "";
+
+    // Save history
+    store.addHistory({
+      showId: show.id, season, episode,
+      showName: show.name,
+      episodeName: ep.name,
+      poster: show.poster_path,
+    });
+
+    // Auto-recap
+    const last = store.getLastEpisode(show.id);
+    if (last && last.season === season && last.episode === episode && store.getUsage() < store.FREE_LIMIT) {
+      generateRecap(show, season, ep);
+    }
+
+  } catch(e) { console.error(e); }
+}
+
+async function generateRecap(show, season, ep) {
+  const wrap = document.getElementById("recap-wrap");
+  const txt = document.getElementById("recap-text");
+  wrap.classList.remove("hidden");
+  txt.innerHTML = `<div class="ai-loading"><div class="spinner spinner-sm"></div><span>Gerando recap...</span></div>`;
+  store.incUsage();
+  const r = await ai.simple(show, season, ep);
+  txt.innerHTML = r;
+  renderUsage();
+}
+
+async function runAI(mode) {
+  if (!checkUsage()) return;
+  if (!state.currentEp || !state.currentShow) return;
+  state.aiMode = mode;
+
+  // Hide chat, show output
+  document.getElementById("chat-wrap").classList.add("hidden");
+  const wrap = document.getElementById("ai-output-wrap");
+  const label = document.getElementById("ai-output-label");
+  const content = document.getElementById("ai-output-content");
+  wrap.classList.remove("hidden");
+  label.textContent = mode === "simple" ? "RESUMO SIMPLES" : "RESUMO DETALHADO";
+  content.innerHTML = `<div class="ai-loading"><div class="spinner spinner-sm"></div><span>RecapAI está analisando...</span></div>`;
+
+  store.incUsage();
+  const fn = mode === "simple" ? ai.simple : ai.detailed;
+  const r = await fn(state.currentShow, state.currentSeason, state.currentEp);
+  content.innerHTML = `<div class="ai-output-box">${r.replace(/\n/g,"<br/>")}</div>`;
+  renderUsage();
+}
+
+function openChat() {
+  document.getElementById("ai-output-wrap").classList.add("hidden");
+  document.getElementById("chat-wrap").classList.remove("hidden");
+  state.aiMode = "chat";
+  const hasMsgs = state.chatHistory.length > 0;
+  document.getElementById("chat-suggestions").style.display = hasMsgs ? "none" : "grid";
+}
+
+function fillChat(text) {
+  document.getElementById("chat-input").value = text;
+  document.getElementById("chat-input").focus();
+}
+
+async function sendChat() {
+  const input = document.getElementById("chat-input");
+  const q = input.value.trim();
+  if (!q) return;
+  if (!checkUsage()) return;
+  if (!state.currentEp || !state.currentShow) return;
+
+  input.value = "";
+  document.getElementById("chat-suggestions").style.display = "none";
+
+  const msgs = document.getElementById("chat-messages");
+  msgs.innerHTML += `<div class="chat-msg user"><div class="chat-bubble">${q}</div></div>`;
+  msgs.innerHTML += `<div class="chat-msg ai chat-thinking" id="thinking-msg"><div class="chat-bubble"><div class="ai-loading"><div class="spinner spinner-sm"></div><span>Pensando...</span></div></div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  state.chatHistory.push({role:"user", text:q});
+  document.getElementById("chat-send-btn").disabled = true;
+  store.incUsage();
+
+  const r = await ai.explain(state.currentShow, state.currentSeason, state.currentEp, q);
+  state.chatHistory.push({role:"ai", text:r});
+
+  document.getElementById("thinking-msg")?.remove();
+  msgs.innerHTML += `<div class="chat-msg ai"><div class="chat-bubble">${r.replace(/\n/g,"<br/>")}</div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  document.getElementById("chat-send-btn").disabled = false;
+  renderUsage();
+}
+
+// ============================================================
+// AUTH / USER
+// ============================================================
+function updateNavUser() {
+  const user = store.getUser();
+  const nr = document.getElementById("nav-right");
+  if (user) {
+    nr.innerHTML = `
+      ${user.premium ? `<div class="badge-premium">👑 Premium</div>` : ""}
+      <div class="avatar-btn" onclick="showPage('dashboard');renderDashboard();" title="${user.name}">${user.avatar}</div>`;
+  } else {
+    nr.innerHTML = `<button class="btn-nav" onclick="showModal('login')">👤 Entrar</button>`;
+  }
+}
+
+function renderDashboard() {
+  const user = store.getUser();
+  if (!user) return;
+  const history = store.getHistory();
+  const isPrem = store.isPremium();
+
+  document.getElementById("dash-avatar").textContent = user.avatar;
+  document.getElementById("dash-name").textContent = `Olá, ${user.name}!`;
+  document.getElementById("dash-since").textContent = `Membro desde ${user.since}`;
+  document.getElementById("dash-badge").innerHTML = isPrem ? `<div class="badge-premium" style="width:fit-content;">👑 Premium</div>` : "";
+  document.getElementById("stat-eps").textContent = history.length;
+  document.getElementById("stat-ai").textContent = store.getUsage();
+  document.getElementById("stat-plan").textContent = isPrem ? "Premium" : "Free";
+  document.getElementById("upgrade-banner-dash").style.display = isPrem ? "none" : "flex";
+
+  const list = document.getElementById("history-list");
+  if (!history.length) {
+    list.innerHTML = `<div class="no-history">📺 Nenhum episódio visto ainda.</div>`;
+  } else {
+    list.innerHTML = history.map(h => `
+      <button class="history-item" onclick="selectShow(${h.showId})">
+        <div class="history-poster">${h.poster ? `<img src="${TMDB_IMG}/w92${h.poster}" alt=""/>` : ""}</div>
+        <div class="history-info">
+          <div class="history-show">${h.showName}</div>
+          <div class="history-ep">T${h.season}E${h.episode}${h.episodeName ? ` — ${h.episodeName}` : ""}</div>
+          <div class="history-date">${new Date(h.ts).toLocaleDateString("pt-BR")}</div>
+        </div>
+        <span style="color:var(--text3);">▶</span>
+      </button>`).join("");
+  }
+}
+
+function logout() {
+  store.setUser(null);
+  updateNavUser();
+  goHome();
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function showModal(type) {
+  const modal = document.getElementById("modal");
+  const box = document.getElementById("modal-box");
+  modal.classList.remove("hidden");
+
+  if (type === "login") {
+    box.innerHTML = `
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-icon">🎬</div>
+      <div class="modal-title">Entrar no RecapAI</div>
+      <div class="modal-sub">Salve seu progresso e histórico</div>
+      <input class="modal-input" id="login-name" placeholder="Seu nome" onkeydown="if(event.key==='Enter')doLogin()"/>
+      <button class="btn-full" onclick="doLogin()">Entrar</button>
+      <button class="btn-ghost" onclick="closeModal()">Continuar sem conta</button>
+      <div class="modal-note">Em produção: integrar Supabase Auth com Google OAuth</div>`;
+    setTimeout(() => document.getElementById("login-name")?.focus(), 100);
+  }
+
+  else if (type === "upgrade") {
+    box.innerHTML = `
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-icon">⚡</div>
+      <div class="modal-title">RecapAI Premium</div>
+      <div class="modal-sub">Desbloqueie o poder total da IA</div>
+      <ul class="perk-list">
+        <li>IA ilimitada — pergunte o quanto quiser</li>
+        <li>Resumos ultra-detalhados</li>
+        <li>Chat sem restrições</li>
+        <li>Recomendações avançadas</li>
+        <li>Sem limites de uso</li>
+      </ul>
+      <div class="price-box">
+        <div class="price-main">R$ 14,90<span class="price-period">/mês</span></div>
+        <div class="price-note">Cancele quando quiser</div>
+      </div>
+      <button class="btn-full" onclick="activatePremium()">Ativar Premium</button>
+      <button class="btn-ghost" onclick="closeModal()">Continuar gratuito</button>`;
+  }
+
+  else if (type === "nokey") {
+    box.innerHTML = `
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-icon">🔑</div>
+      <div class="modal-title">Configure o TMDb</div>
+      <div class="modal-sub">Para buscar séries reais, você precisa de uma chave gratuita da API TMDb</div>
+      <ol style="font-size:13px;color:var(--text2);line-height:2;padding-left:18px;margin-bottom:18px;">
+        <li>Acesse <strong style="color:var(--amber);">themoviedb.org/signup</strong></li>
+        <li>Vá em Settings → API</li>
+        <li>Solicite uma Developer Key (grátis)</li>
+        <li>Cole abaixo:</li>
+      </ol>
+      <input class="modal-input" id="modal-key-input" placeholder="Cole sua API Key TMDb aqui..."/>
+      <button class="btn-full" onclick="saveKeyModal()">Salvar e continuar</button>
+      <button class="btn-ghost" onclick="closeModal()">Fechar</button>`;
+    setTimeout(() => document.getElementById("modal-key-input")?.focus(), 100);
+  }
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById("modal")) return;
+  document.getElementById("modal").classList.add("hidden");
+}
+
+function doLogin() {
+  const name = document.getElementById("login-name")?.value.trim();
+  if (!name) return;
+  const user = { name, avatar: name[0].toUpperCase(), premium: false, since: new Date().toLocaleDateString("pt-BR") };
+  store.setUser(user);
+  updateNavUser();
+  document.getElementById("modal").classList.add("hidden");
+}
+
+function activatePremium() {
+  localStorage.setItem("recap_premium", "true");
+  const user = store.getUser();
+  if (user) { user.premium = true; store.setUser(user); }
+  document.getElementById("modal").classList.add("hidden");
+  updateNavUser();
+  renderUsage();
+  alert("✅ Premium ativado! Em produção: integrar Stripe ou Hotmart.");
+}
+
+function saveKeyModal() {
+  const v = document.getElementById("modal-key-input")?.value.trim();
+  if (!v) return;
+  TMDB_KEY = v;
+  localStorage.setItem("recap_tmdb_key", v);
+  document.getElementById("modal").classList.add("hidden");
+  loadTrending();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateNavUser();
+loadTrending();
+</script>
+</body>
+</html>
